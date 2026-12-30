@@ -1,0 +1,28 @@
+name: Validate customer analysis
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q customer_analysis.py
+      - name: Check saved cohort and segment reports
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          c = pd.read_csv('followup.csv')
+          s = pd.read_csv('segments.csv')
+          assert c.buyers.sum() == 75130
+          assert c.returned.sum() == 976
+          assert (c.returned <= c.buyers).all()
+          assert s.buyers.sum() == 93096
+          assert s.orders.sum() == 96203
+          print('Saved cohort and segment checks passed')
+          PY
