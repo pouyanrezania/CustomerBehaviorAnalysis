@@ -1,12 +1,12 @@
 # Customer Retention | Who came back within 90 days?
 
-**[Project and Code Explain Step by Step](project%20and%20code%20explain%20step%20by%20step.md)**
+**[Step by Step](step%20by%20step.md)**
 
 Across 75,130 buyers with a full follow-up window, 976 bought again on a later day within 90 days. [See the cohort results](followup.csv).
 
 How many people actually came back for a second purchase? In 96,203 delivered orders I found 93,096 distinct buyers. Only 2,789 bought more than once during the period, about 3%.
 
-[Project workflow](project%20and%20code%20explain%20step%20by%20step.md)
+[Step by Step](step%20by%20step.md)
 
 ![About 3 in 100 buyers returned](results.svg)
 
