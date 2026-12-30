@@ -1,6 +1,6 @@
 # Customer Retention | Who came back within 90 days?
 
-**[Interview walkthrough + line-by-line explanation of the main Python script](INTERVIEW_CODE_WALKTHROUGH.md)**
+**[Interview walkthrough + line-by-line explanation of the main Python script](INTERVIEW_CODE_WALKTHROUGH.md)** · **[Supporting Python and SQL code explained](ADDITIONAL_CODE_WALKTHROUGH.md)**
 
 Across 75,130 buyers with a full follow-up window, 976 bought again on a later day within 90 days. [See the cohort results](followup.csv).
 
