@@ -1,5 +1,7 @@
 # Customer Retention | Who came back within 90 days?
 
+**[Interview walkthrough + line-by-line explanation of the main Python script](INTERVIEW_CODE_WALKTHROUGH.md)**
+
 Across 75,130 buyers with a full follow-up window, 976 bought again on a later day within 90 days. [See the cohort results](followup.csv).
 
 How many people actually came back for a second purchase? In 96,203 delivered orders I found 93,096 distinct buyers. Only 2,789 bought more than once during the period, about 3%.
