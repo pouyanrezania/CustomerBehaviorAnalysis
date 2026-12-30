@@ -12,7 +12,7 @@ I also tried grouping customers by recency, frequency and spending. That helped 
 
 ## A closer look at the code
 
-- `df["cents"]`: Store money as integer cents before summing orders. this avoids small floating-point discrepancies.
+- `df["cents"]`: Store money as integer cents before summing orders. This avoids small floating-point discrepancies.
 - `np.log1p(`: Compresses very large spending and frequency values before scaling so extreme buyers dominate less.
 - `StandardScaler().fit_transform`: Puts recency, frequency and spend on comparable scales before distance-based clustering.
 - `KMeans(n_clusters=4`: Four clusters are an exploratory segmentation choice, not evidence that four is an optimal business grouping.
