@@ -52,6 +52,6 @@ I also tried grouping customers by recency, frequency and spending. That helped 
 
 I would use the 90-day return measure before judging a follow-up campaign. The overall 3% repeat-buyer figure includes people with very different amounts of time to return. Restricting the comparison to 75,130 buyers with a full 90-day window produced a 1.30% return rate. That is not evidence that retention fell; the two measures answer different questions. A marketing team could test an offer with a randomized control group and compare repeat purchases and margin before scaling it.
 
-## How I would explain my approach in an interview
+## Project Approach
 
 The difficult part was identifying a buyer correctly and giving buyers a fair comparison period. I used the stable customer identifier, checked order counts after combining item rows, and then built a second query for 90-day follow-up. I explored RFM clustering too, but a straightforward repeat-purchase measure was more useful for the original question. I would not claim the clusters predict future behavior without testing them on later data.
