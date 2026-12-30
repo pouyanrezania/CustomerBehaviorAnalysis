@@ -1,6 +1,10 @@
-# Customer Segmentation | SQL & Python
+# Customer Retention | Who came back within 90 days?
+
+Across 75,130 buyers with a full follow-up window, 976 bought again on a later day within 90 days. [See the cohort results](followup.csv).
 
 How many people actually came back for a second purchase? In 96,203 delivered orders I found 93,096 distinct buyers. Only 2,789 bought more than once during the period, about 3%.
+
+[How I would explain this in an interview](#my-walkthrough)
 
 ![About 3 in 100 buyers returned](results.svg)
 
@@ -31,3 +35,13 @@ I used delivered purchases from January 2017 through August 2018 with a recorded
 I adapted the [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) by filtering and aggregating the original tables. This educational project and its derived data are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 [More projects by Pouyan Rezania](https://github.com/pouyanrezania)
+
+## My walkthrough
+
+I started with what sounded like a simple count. How many customers ordered again? I almost used the order-level customer ID. That would have treated the same person as a new buyer each time. In [rfm.sql](rfm.sql) I switched to the stable ID, added the items within each order and counted purchases. I checked that I still had 96,203 orders.
+
+I found 2,789 repeat buyers. Then I realized a January buyer had much longer to come back than someone who first appeared in August. I wrote [a second query](followup.sql) to give everyone the same 90 days. I took the first purchase date I could see, kept full monthly cohorts through May 2018 and looked for a purchase on days 1 through 90. Two orders on the same day count as one visit here.
+
+Of 75,130 eligible buyers, 976 came back within 90 days, about 1.30%. For example, [May 2018](followup.csv) had 88 returns among 6,508 buyers. The earlier 3% figure answers a different question. I wouldn't describe the difference as falling retention.
+
+I also tried grouping customers by recency, frequency and spending. That helped describe one-time buyers, but I would use the simpler 90-day measure to evaluate a follow-up offer. I'd randomly hold out a comparison group and check both return rate and margin. The first purchase here is only the first one I can see in the file.

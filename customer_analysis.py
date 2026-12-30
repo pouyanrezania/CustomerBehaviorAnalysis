@@ -30,6 +30,7 @@ def read_tables(db, archive):
             with z.open("olist_" + table + "_dataset.csv") as f:
                 df = pd.read_csv(f, usecols=columns)
             if table == "order_items":
+                # Work in cents so the totals stay exact.
                 df["cents"] = (100 * df.price).round().astype(int)
             df.to_sql(table, db, index=False)
 
@@ -37,7 +38,8 @@ def read_tables(db, archive):
 def segment(customers):
     features = ["recency", "frequency", "spend"]
     # Reduce the influence of very large baskets before scaling.
-    x = StandardScaler().fit_transform(np.log1p(customers[features]))
+    logged = np.log1p(customers[features])
+    x = StandardScaler().fit_transform(logged)
     model = KMeans(n_clusters=4, random_state=42, n_init=10)
     customers["cluster"] = model.fit_predict(x)
     customers["repeat"] = customers.frequency > 1
@@ -66,3 +68,7 @@ if __name__ == "__main__":
         profile.to_csv(root / "segments.csv", float_format="%.4f")
         print(profile.round(3).to_string())
         print("Customers:", len(customers), "Repeat buyers:", customers.repeat.sum())
+        followup = pd.read_sql_query((root / "followup.sql").read_text(), db)
+        assert len(followup) == 17 and (followup.returned <= followup.buyers).all()
+        followup.to_csv(root / "followup.csv", index=False)
+        print("90-day follow-up:", followup.buyers.sum(), followup.returned.sum())
