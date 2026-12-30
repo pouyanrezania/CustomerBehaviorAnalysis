@@ -12,12 +12,21 @@ I used the stable customer identifier instead of an order-specific ID, and I kep
 
 ## Project workflow
 
-1. Define the question and identify the required source fields.
-2. Inspect and prepare the data, including missing values, keys, and time fields.
-3. Build the relevant features, summaries, or model inputs.
-4. Compare methods or validate the outputs against a suitable reference.
-5. Review results, limitations, and possible sources of error.
-6. Save the outputs and document how the analysis can be reproduced.
+1. Read Olist orders, customers and items directly from the original ZIP.
+2. Convert item prices to integer cents before SQL aggregation to avoid unnecessary floating-point currency differences.
+3. Aggregate items to one order in `rfm.sql` before counting purchases.
+4. Use `customer_unique_id` as the buyer key because order-level customer IDs can change across purchases.
+5. Calculate recency, frequency and spend; apply `log1p`, standardize, then fit four exploratory K-means groups.
+6. Use `followup.sql` to measure repeat purchases only for buyers with a full 90-day observation window.
+
+## Key code decisions
+
+- `df["cents"]`: Store money as integer cents before summing orders; this avoids small floating-point discrepancies.
+- `np.log1p(`: Compresses very large spending and frequency values before scaling so extreme buyers dominate less.
+- `StandardScaler().fit_transform`: Puts recency, frequency and spend on comparable scales before distance-based clustering.
+- `KMeans(n_clusters=4`: Four clusters are an exploratory segmentation choice, not evidence that four is an optimal business grouping.
+- `customer_unique_id AS buyer`: A stable buyer key is necessary to recognize purchases made by the same person on different orders.
+- `first_day<='2018-05-31'`: Excludes buyers without a complete 90-day follow-up before the data cutoff.
 
 ## Main source file: `customer_analysis.py`
 
@@ -58,16 +67,16 @@ The table follows the actual file **line by line**, including imports, comments 
 | 31 | `                df = pd.read_csv(f, usecols=columns)` | Reads the specified CSV into df for analysis. |
 | 32 | `            if table == "order_items":` | Checks table == "order_items"; the following indented lines run only when the condition is true. |
 | 33 | `                # Work in cents so the totals stay exact.` | Documents the reason for the next operation:  |
-| 34 | `                df["cents"] = (100 * df.price).round().astype(int)` | Creates or updates column "cents" in df using (100 * df.price).round().astype(int). |
+| 34 | `                df["cents"] = (100 * df.price).round().astype(int)` | Store money as integer cents before summing orders; this avoids small floating-point discrepancies. |
 | 35 | `            df.to_sql(table, db, index=False)` | Closes or separates the multiline expression begun above; it does not run a separate analysis step. |
 | 36 | ` ` | Blank line separating logical steps for readability. |
 | 37 | ` ` | Blank line separating logical steps for readability. |
 | 38 | `def segment(customers):` | Starts the segment helper function; its following indented lines implement this step. |
 | 39 | `    features = ["recency", "frequency", "spend"]` | Assigns the expression ["recency", "frequency", "spend"] to features; this prepares a value used by the next analysis step. |
 | 40 | `    # Reduce the influence of very large baskets before scaling.` | Documents the reason for the next operation:  |
-| 41 | `    logged = np.log1p(customers[features])` | Assigns the expression np.log1p(customers[features]) to logged; this prepares a value used by the next analysis step. |
-| 42 | `    x = StandardScaler().fit_transform(logged)` | Assigns the expression StandardScaler().fit_transform(logged) to x; this prepares a value used by the next analysis step. |
-| 43 | `    model = KMeans(n_clusters=4, random_state=42, n_init=10)` | Assigns the expression KMeans(n_clusters=4, random_state=42, n_init=10) to model; this prepares a value used by the next analysis step. |
+| 41 | `    logged = np.log1p(customers[features])` | Compresses very large spending and frequency values before scaling so extreme buyers dominate less. |
+| 42 | `    x = StandardScaler().fit_transform(logged)` | Puts recency, frequency and spend on comparable scales before distance-based clustering. |
+| 43 | `    model = KMeans(n_clusters=4, random_state=42, n_init=10)` | Four clusters are an exploratory segmentation choice, not evidence that four is an optimal business grouping. |
 | 44 | `    customers["cluster"] = model.fit_predict(x)` | Creates or updates column "cluster" in customers using model.fit_predict(x). |
 | 45 | `    customers["repeat"] = customers.frequency &gt; 1` | Creates or updates column "repeat" in customers using customers.frequency > 1. |
 | 46 | `    profile = customers.groupby("cluster").agg(` | Groups records into meaningful categories and stores the grouped result in profile. |
@@ -116,7 +125,7 @@ This file contributes to data preparation, calculation, validation, or reporting
 | 4 | `    FROM order_items` | Sets the source table for this query step. |
 | 5 | `    GROUP BY order_id` | Groups rows at the required reporting level so counts and totals are not mixed. |
 | 6 | `), purchases AS (` | Defines or separates a common table expression (CTE) so intermediate totals can be inspected before the final result. |
-| 7 | `    SELECT customer_unique_id AS buyer,` | Selects the fields and calculated measures required by the report. |
+| 7 | `    SELECT customer_unique_id AS buyer,` | A stable buyer key is necessary to recognize purchases made by the same person on different orders. |
 | 8 | `           DATE(order_purchase_timestamp) AS day, amount` | Converts or compares dates to calculate a period or apply a time-window rule. |
 | 9 | `    FROM orders` | Sets the source table for this query step. |
 | 10 | `    JOIN customers USING (customer_id)` | Combines matching records using the stated key; the relationship must be checked for duplicate rows. |
@@ -143,7 +152,7 @@ This file contributes to data preparation, calculation, validation, or reporting
 |---:|---|---|
 | 1 | `-- Give each observed buyer 90 days after the first recorded purchase.` | This SQL comment explains the purpose of the next query section. |
 | 2 | `WITH purchases AS (` | Defines or separates a common table expression (CTE) so intermediate totals can be inspected before the final result. |
-| 3 | `  SELECT customer_unique_id AS buyer, DATE(order_purchase_timestamp) AS day` | Selects the fields and calculated measures required by the report. |
+| 3 | `  SELECT customer_unique_id AS buyer, DATE(order_purchase_timestamp) AS day` | A stable buyer key is necessary to recognize purchases made by the same person on different orders. |
 | 4 | `  FROM orders JOIN customers USING (customer_id)` | Sets the source table for this query step. |
 | 5 | `  WHERE order_status='delivered' AND order_delivered_customer_date IS NOT NULL` | Applies a business rule or date filter to limit which records count. |
 | 6 | `    AND order_purchase_timestamp &gt;= '2017-01-01' AND order_purchase_timestamp &lt; '2018-09-01'` | Applies a business rule or date filter to limit which records count. |
